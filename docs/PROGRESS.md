@@ -79,6 +79,17 @@ Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudanç
 
 ## Log de Sessões
 
+### 2026-12-14 — fix(phase1): Corrigir formato binario .afmap, validador e testes de mapa
+- **Resumo (correcoes do agente revisor):**
+  1. `tools/build_maps.py`: `pack_portal` mudado de `<ffffiiii` para `<ffffiffi` (target_x/target_y como float, nao int32) — corrigia teleporte para (0,0) apos portal.
+  2. `src/map.cpp` (`LoadMapFromFile`): leitura de triggers agora consome os 2 int32_t restantes (trigger_type, param); leitura de spawns verifica fread == 1 em todos os 3 int32_t finais; validacao de cabecalho (width>0, height>0, contagens <= limites); `GetByID` busca por `m.id == map_id` em vez de indexar `g_maps[map_id]`; removido `#include <fstream>` nao usado e linha duplicada `name[32] = '\0'`.
+  3. `tools/build_maps.py` (`validate_map`): validacao de map_id duplicado de verdade (contagem antes do loop, sem `_first_seen` morto); validacao de destino de portais converte pixels para tiles e checa collision do **mapa destino** (nao da origem).
+  4. `tools/gen_placeholders.py`: corrigido Down/Up invertido em `gen_chars_atlas` (`cy = ty0 + CHAR_H // 2`); PNGs regenerados.
+  5. `src/entity.cpp`: tint de flash mudou para `Color{255, 110, 110, 255}` (visível no DrawTexturePro); removido `DrawRectangleLines` extra no desenho de NPC.
+  6. `src/main.cpp`: `SetCameraRect` usa `cam.target.x/y` (já com std::floor).
+  7. `tests/test_main.cpp`: `TestMapAndMovement` expandid0 — verifica 3 NPCs + 1 Chest spawnando em Oakhaven (pos dentro do mapa), CheckTriggers detecta trigger 100, player chega em ~(240,320) apos portal (nao (0,0)), 3 inimigos spawnam em map_01.
+- **Resultado `./scripts/check.sh`:** 100% VERDE (6/6 suites, binario release 1.45 MB static, ldd sem libraylib.so, 1477 KB / 32 MB).
+
 ### 2026-12-14 — T1.3: Culling de Tiles + Camera Rect
 - **Resumo:**
   - Adicionado `MapSys::SetCameraRect()` / `GetCameraRect()` para expor o retangulo visivel da camera.

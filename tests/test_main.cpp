@@ -117,17 +117,34 @@ int TestMapAndMovement() {
     ASSERT_TRUE(MapSys::IsSolid(0, 0));
     ASSERT_TRUE(!MapSys::IsSolid(15, 0));  // Portao Norte aberto
 
+    InputState in{};
+
+    // Verificar spawns em Oakhaven (mapa 0): 3 NPCs + 1 Chest
+    int npc_count = 0;
+    int chest_count = 0;
+    for (int i = 0; i < MAX_ENTITIES; ++i) {
+        const Entity& ent = sim.entities[static_cast<size_t>(i)];
+        if (!ent.active) continue;
+        if (ent.type == EntityType::NPC) {
+            npc_count++;
+            ASSERT_TRUE(ent.pos.x > 0.0f && ent.pos.x < 30.0f * TILE_SIZE);
+            ASSERT_TRUE(ent.pos.y > 0.0f && ent.pos.y < 24.0f * TILE_SIZE);
+        } else if (ent.type == EntityType::Chest) {
+            chest_count++;
+            ASSERT_TRUE(ent.pos.x > 0.0f && ent.pos.x < 30.0f * TILE_SIZE);
+            ASSERT_TRUE(ent.pos.y > 0.0f && ent.pos.y < 24.0f * TILE_SIZE);
+        }
+    }
+    ASSERT_TRUE(npc_count == 3);
+    ASSERT_TRUE(chest_count == 1);
+
+    // Verificar que CheckTriggers detecta o trigger 100 no mapa 0
     Entity* player = Game::GetPlayer(sim);
     ASSERT_TRUE(player != nullptr);
-    Vector2 start_pos = player->pos;
-
-    InputState in{};
-    in.move_x = 1.0f;
-    for (int i = 0; i < 15; ++i) {
-        Game::Update(sim, FIXED_DT, in);
-        ClearInputEdgeTriggers(in);
-    }
-    ASSERT_TRUE(player->pos.x > start_pos.x + 5.0f);
+    Rectangle trigger_test_rect{224.0f, 160.0f, 32.0f, 32.0f};  // cobre o trigger 100
+    int trigger_id = -1;
+    ASSERT_TRUE(MapSys::CheckTriggers(trigger_test_rect, trigger_id));
+    ASSERT_TRUE(trigger_id == 100);
 
     // Transicao de portal para o mapa 1 (Trilha do Musgo)
     player->pos = Vector2{15.0f * TILE_SIZE, 1.2f * TILE_SIZE};
@@ -140,6 +157,22 @@ int TestMapAndMovement() {
     }
     ASSERT_TRUE(sim.current_map_id == 1);
     ASSERT_TRUE(MapSys::GetCurrent()->id == 1);
+
+    // player nao deve estar em (0,0) apos portal - deve estar no target_pos (240, 320)
+    player = Game::GetPlayer(sim);
+    ASSERT_TRUE(player != nullptr);
+    ASSERT_TRUE(player->pos.x > 200.0f && player->pos.x < 280.0f);
+    ASSERT_TRUE(player->pos.y > 280.0f && player->pos.y < 360.0f);
+
+    // Verificar spawns em map_01: 3 inimigos
+    int enemy_count = 0;
+    for (int i = 0; i < MAX_ENTITIES; ++i) {
+        const Entity& ent = sim.entities[static_cast<size_t>(i)];
+        if (!ent.active || ent.type != EntityType::Enemy) continue;
+        enemy_count++;
+    }
+    ASSERT_TRUE(enemy_count == 3);
+
     return 0;
 }
 

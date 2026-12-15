@@ -224,13 +224,13 @@ def gen_chars_atlas() -> bytearray:
 
                 # Linha indicadora de direcao (no centro superior do corpo)
                 cx = tx0 + CHAR_W // 2
-                cy = ty0 + 4
+                cy = ty0 + CHAR_H // 2
                 line_len = 6
                 dx, dy = {
-                    0: (0, -1),   # Down: aponta para baixo
-                    1: (0, 1),    # Up: aponta para cima
-                    2: (-1, 0),   # Left
-                    3: (1, 0),    # Right
+                    0: (0, 1),   # Down: aponta para baixo
+                    1: (0, -1),  # Up: aponta para cima
+                    2: (-1, 0),  # Left
+                    3: (1, 0),   # Right
                 }[d]
                 for i in range(line_len):
                     lx = cx + dx * i

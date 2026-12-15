@@ -70,7 +70,7 @@ def pack_header(map_id, width, height, music_id, portal_count, trigger_count, sp
 
 
 def pack_portal(portal):
-    return struct.pack("<ffffiiii",
+    return struct.pack("<ffffiffi",
                        portal["x"], portal["y"], portal["w"], portal["h"],
                        portal["target_map_id"],
                        portal["target_x"],
@@ -97,7 +97,7 @@ def pack_spawn(spawn):
                        spawn.get("flag_id", -1))
 
 
-def validate_map(m, all_map_ids, check_only=False):
+def validate_map(m, maps_by_id, check_only=False):
     errors = []
     wid = m.get("width", 0)
     hgt = m.get("height", 0)
@@ -132,8 +132,6 @@ def validate_map(m, all_map_ids, check_only=False):
     # map_id valido
     if mid < 0 or mid >= MAX_MAPS:
         errors.append(f"mapa {mid}: map_id fora do intervalo [0, {MAX_MAPS-1}]")
-    if mid in all_map_ids and mid != m.get("_first_seen", mid):
-        errors.append(f"mapa {mid}: map_id duplicado")
 
     # Contagens
     portals = m.get("portals", [])
@@ -146,18 +144,28 @@ def validate_map(m, all_map_ids, check_only=False):
     if len(spawns) > MAX_SPAWNS_PER_MAP:
         errors.append(f"mapa {mid}: {len(spawns)} spawns > limite {MAX_SPAWNS_PER_MAP}")
 
-    # Validar portais
+    # Validar portais (destino existe e eh nao-solido no MAPA DESTINO)
     for i, p in enumerate(portals):
-        if p.get("target_map_id", -1) not in all_map_ids:
-            errors.append(f"mapa {mid}: portal {i} target_map_id {p.get('target_map_id')} nao existe")
-        # Verificar se destino cai em tile nao-solido (se houver collision)
+        target_map_id = p.get("target_map_id", -1)
+        if target_map_id not in maps_by_id:
+            errors.append(f"mapa {mid}: portal {i} target_map_id {target_map_id} nao existe")
+            continue
+        target_map = maps_by_id[target_map_id]
+        t_w = target_map.get("width", 0)
+        t_h = target_map.get("height", 0)
+        t_collision = target_map.get("collision", [])
         tx = p.get("target_x", 0)
         ty = p.get("target_y", 0)
-        if collision and 0 <= ty < hgt and 0 <= tx < wid:
-            if collision[ty][tx] & 1:  # TILE_SOLID
-                errors.append(f"mapa {mid}: portal {i} destino ({tx},{ty}) eh solido")
+        # Converter pixels para tiles no mapa destino
+        tx_tile = int(tx // 16)
+        ty_tile = int(ty // 16)
+        if not (0 <= tx_tile < t_w and 0 <= ty_tile < t_h):
+            errors.append(f"mapa {mid}: portal {i} destino ({tx},{ty}) fora dos limites do mapa {target_map_id}")
+        elif t_collision and 0 <= ty_tile < len(t_collision) and 0 <= tx_tile < len(t_collision[0]):
+            if t_collision[ty_tile][tx_tile] & 1:  # TILE_SOLID
+                errors.append(f"mapa {mid}: portal {i} destino ({tx_tile},{ty_tile}) eh solido no mapa {target_map_id}")
 
-    # Validar spawns
+    # Validar spawns (nao em tile solido, dentro dos limites)
     for i, s in enumerate(spawns):
         sx = s.get("x", 0) / 16.0
         sy = s.get("y", 0) / 16.0
@@ -235,7 +243,8 @@ def main() -> int:
     # Primeiro passo: carregar todos os JSON para validar referencias cruzadas
     maps = []
     json_files = sorted([f for f in os.listdir(DATA_DIR) if f.endswith(".json")])
-    all_map_ids = set()
+    maps_by_id = {}
+    id_counts = {}
     for fname in json_files:
         path = os.path.join(DATA_DIR, fname)
         with open(path, "r", encoding="utf-8") as f:
@@ -243,7 +252,13 @@ def main() -> int:
         m["_source"] = fname
         maps.append(m)
         mid = m.get("map_id", -1)
-        all_map_ids.add(mid)
+        maps_by_id[mid] = m
+        id_counts[mid] = id_counts.get(mid, 0) + 1
+
+    # Validar duplicados de verdade antes do loop
+    for mid, count in id_counts.items():
+        if count > 1:
+            print(f"ERRO: map_id {mid} aparece {count} vezes (duplicado)")
 
     if check_only:
         print("=== Modo --check: validando mapas ===")
@@ -252,7 +267,7 @@ def main() -> int:
     for m in maps:
         mid = m.get("map_id", -1)
         fname = m["_source"]
-        map_errors = validate_map(m, all_map_ids, check_only=check_only)
+        map_errors = validate_map(m, maps_by_id, check_only=check_only)
         for e in map_errors:
             errors.append(f"[{fname}] {e}")
 

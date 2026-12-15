@@ -5,7 +5,6 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <vector>
 
 #ifndef AF_HEADLESS
@@ -66,11 +65,22 @@ bool LoadMapFromFile(const char* path, Map& out) {
     if (!ReadU8(f, spawn_count)) { std::fclose(f); return false; }
     if (std::fread(name, 1, 32, f) != 32) { std::fclose(f); return false; }
     name[32] = '\0';
-    name[32] = '\0';
 
     out.id = static_cast<int>(map_id);
     out.width = static_cast<int>(width);
     out.height = static_cast<int>(height);
+
+    // Validacao de cabecalho
+    if (width == 0 || height == 0) {
+        std::fclose(f);
+        return false;
+    }
+    if (portal_count > MAX_PORTALS_PER_MAP || trigger_count > MAX_TRIGGERS_PER_MAP ||
+        spawn_count > MAX_SPAWNS_PER_MAP) {
+        std::fclose(f);
+        return false;
+    }
+
     out.tile_size = TILE_SIZE;
     out.name = name;
     out.music = static_cast<MusicID>(music_id);
@@ -142,6 +152,14 @@ bool LoadMapFromFile(const char* path, Map& out) {
             return false;
         }
         t.trigger_id = tid;
+        int32_t ttype = 0, tparam = 0;
+        if (std::fread(&ttype, sizeof(int32_t), 1, f) != 1 ||
+            std::fread(&tparam, sizeof(int32_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        (void)ttype;
+        (void)tparam;
         out.triggers.push_back(t);
     }
 
@@ -164,13 +182,15 @@ bool LoadMapFromFile(const char* path, Map& out) {
         // min_chapter, max_chapter, flag_id nao estao no struct MapSpawn (apenas para uso do build_maps)
         // Ignoramos os 3 int32_t restantes do spawn no binario
         int32_t min_ch = 0, max_ch = 0, flag = 0;
-        size_t rd = std::fread(&min_ch, sizeof(int32_t), 1, f);
-        rd += std::fread(&max_ch, sizeof(int32_t), 1, f);
-        rd += std::fread(&flag, sizeof(int32_t), 1, f);
+        if (std::fread(&min_ch, sizeof(int32_t), 1, f) != 1 ||
+            std::fread(&max_ch, sizeof(int32_t), 1, f) != 1 ||
+            std::fread(&flag, sizeof(int32_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
         (void)min_ch;
         (void)max_ch;
         (void)flag;
-        (void)rd;
         if (std::ferror(f)) {
             std::fclose(f);
             return false;
@@ -231,8 +251,10 @@ Rectangle GetCameraRect() {
 }
 
 const Map* GetByID(int map_id) {
-    if (map_id < 0 || map_id >= static_cast<int>(g_maps.size())) return nullptr;
-    return &g_maps[static_cast<size_t>(map_id)];
+    for (const Map& m : g_maps) {
+        if (m.id == map_id) return &m;
+    }
+    return nullptr;
 }
 
 const Map* GetCurrent() {

@@ -61,8 +61,8 @@ void DrawWorldAndUI(const SimState& sim, RenderTexture2D& target) {
 
         // Retangulo visivel da camera (em coordenadas de mundo) para culling de tiles
         MapSys::SetCameraRect(
-            sim.camera_pos.x - static_cast<float>(GAME_WIDTH) * 0.5f,
-            sim.camera_pos.y - static_cast<float>(GAME_HEIGHT) * 0.5f,
+            cam.target.x - static_cast<float>(GAME_WIDTH) * 0.5f,
+            cam.target.y - static_cast<float>(GAME_HEIGHT) * 0.5f,
             static_cast<float>(GAME_WIDTH),
             static_cast<float>(GAME_HEIGHT));
 

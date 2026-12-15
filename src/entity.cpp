@@ -326,7 +326,7 @@ void DrawEntity(const SimState& sim, const Entity& ent) {
     switch (ent.type) {
         case EntityType::Player: {
             Color tint = WHITE;
-            if (ent.flash_timer > 0.0f) tint = WHITE;
+            if (ent.flash_timer > 0.0f) tint = Color{255, 110, 110, 255};
             else if (ent.invuln_timer > 0.0f && static_cast<int>(ent.invuln_timer * 20.0f) % 2 == 0) tint.a = 130;
             Assets::DrawCharSprite(ent.sprite_id, ent.facing, ent.anim_frame, ent.pos.x, ent.pos.y, tint);
             if ((ent.status_flags & STATUS_IRON_STANCE) != 0 && ent.buff_timer > 0.0f) {
@@ -339,12 +339,11 @@ void DrawEntity(const SimState& sim, const Entity& ent) {
         }
         case EntityType::NPC: {
             Assets::DrawCharSprite(ent.sprite_id, ent.facing, ent.anim_frame, ent.pos.x, ent.pos.y, WHITE);
-            DrawRectangleLines(static_cast<int>(ent.pos.x) - 7, static_cast<int>(ent.pos.y) - 22, 14, 22, WHITE);
             break;
         }
         case EntityType::Enemy: {
             Color tint = WHITE;
-            if (ent.flash_timer > 0.0f) tint = WHITE;
+            if (ent.flash_timer > 0.0f) tint = Color{255, 110, 110, 255};
             Assets::DrawCharSprite(ent.sprite_id, ent.facing, 0, ent.pos.x, ent.pos.y, tint);
             if (ent.max_hp > 0 && ent.hp < ent.max_hp) {
                 float pct = static_cast<float>(ent.hp) / static_cast<float>(ent.max_hp);
