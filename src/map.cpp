@@ -5,6 +5,10 @@
 #include <cstdio>
 #include <vector>
 
+#ifndef AF_HEADLESS
+#include "assets.hpp"
+#endif
+
 namespace AF::MapSys {
 
 namespace {
@@ -138,22 +142,6 @@ Map BuildTestForest() {
     return m;
 }
 
-#ifndef AF_HEADLESS
-Color GetPlaceholderTileColor(uint16_t tile_id) {
-    switch (tile_id) {
-        case 1: return Color{46, 125, 50, 255};    // Grama
-        case 2: return Color{141, 110, 82, 255};   // Terra
-        case 3: return Color{33, 120, 200, 255};   // Agua
-        case 4: return Color{96, 102, 112, 255};   // Parede
-        case 5: return Color{27, 79, 36, 255};     // Tronco/Arvore
-        case 6: return Color{216, 72, 124, 255};   // Flor
-        case 7: return Color{121, 76, 40, 255};    // Cerca
-        case 8: return Color{22, 96, 38, 220};     // Copa overhead
-        default: return MAGENTA;
-    }
-}
-#endif
-
 }  // namespace
 
 void Init() {
@@ -272,7 +260,7 @@ void DrawLayer(MapLayer layer) {
         for (int x = 0; x < m.width; ++x) {
             uint16_t tid = m.tiles[base + static_cast<size_t>(y * m.width + x)];
             if (tid == 0) continue;
-            DrawRectangle(x * ts, y * ts, ts, ts, GetPlaceholderTileColor(tid));
+            Assets::DrawTile(tid, static_cast<float>(x * ts), static_cast<float>(y * ts));
         }
     }
 #endif

@@ -22,7 +22,7 @@ echo "OK (validadores)"
 echo "========================================"
 echo "2. Testes Headless (ASan + UBSan + -Werror)"
 echo "========================================"
-SIM_SRCS="src/utils.cpp src/data_tables.cpp src/map.cpp src/particle.cpp src/audio.cpp src/combat.cpp src/entity.cpp src/save.cpp src/game.cpp src/ui.cpp"
+SIM_SRCS="src/assets.cpp src/utils.cpp src/data_tables.cpp src/map.cpp src/particle.cpp src/audio.cpp src/combat.cpp src/entity.cpp src/save.cpp src/game.cpp src/ui.cpp"
 g++ -std=c++17 -fno-exceptions -fno-rtti -g -O1 \
     -Wall -Wextra -Wpedantic -Wshadow -Werror \
     -fsanitize=address,undefined -fno-omit-frame-pointer \

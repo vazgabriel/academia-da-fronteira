@@ -7,11 +7,11 @@
 ## Estado Atual
 
 - **Fase Atual:** Fase 1 — Núcleo Jogável & Pipeline de Mapas (Fase 0 100% concluída!)
-- **Próxima Tarefa:** **`T1.1` — Gerador de Placeholders Visuais (`tools/gen_placeholders.py`) + Módulo `src/assets.hpp/.cpp`**
+- **Próxima Tarefa:** **`T1.2` — Pipeline de Mapas (`data/maps/*.json` → `assets/maps/*.afmap`) + 2 mapas conectados + testes de mapa**
 - **Último `./scripts/check.sh`:** ✅ **VERDE** (2026-12-14)
-  - `ALL HEADLESS TESTS PASSED (5/5 suites, sizeof(SaveData)=760 bytes)` (ASan + UBSan + `-Werror`)
+  - `ALL HEADLESS TESTS PASSED (6/6 suites, sizeof(SaveData)=760 bytes)` (ASan + UBSan + `-Werror`)
   - `build/academia_fronteira_debug` compilado sem warnings
-  - `build/academia_fronteira` estático: **1.490.584 bytes (~1,45 MB)**, `ldd` sem `libraylib.so`, total `1455 KB / 32768 KB`
+  - `build/academia_fronteira` estático: **1.490.584 bytes (~1,45 MB)**, `ldd` sem `libraylib.so`, total `1462 KB / 32768 KB`
 
 ---
 
@@ -36,7 +36,7 @@ Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudanç
 - [x] **T0.4** — Corrigir bugs críticos herdados (`map`, `entity`, `combat`, `particle`, `save`, `audio`) + 5 suítes de testes headless
 
 ### Fase 1 — Núcleo Jogável & Pipeline de Mapas
-- [ ] **T1.1** — `tools/gen_placeholders.py` + `src/assets.hpp/.cpp` + render com atlases reais
+- [x] **T1.1** — `tools/gen_placeholders.py` + `src/assets.hpp/.cpp` + render com atlases reais
 - [ ] **T1.2** — `tools/build_maps.py` (`.json`/`.tmj` → `.afmap`) + 2 mapas conectados + testes de mapa
 - [ ] **T1.3** — Câmera suave, sliding collision polida, culling de tiles e F3 debug overlay
 *(Ao concluir Fase 1: avisar usuário para revisão opcional com o agente revisor.)*
@@ -78,6 +78,19 @@ Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudanç
 ---
 
 ## Log de Sessões
+
+### 2026-12-14 — T1.1: Placeholders Visuais + Modulo Assets
+- **Resumo:**
+  - Criado `tools/gen_placeholders.py`: gerador de atlases PNG usando apenas stdlib Python (zlib/struct) sem dependencias externas.
+  - Gerados `assets/atlas/atlas_world.png` (256x256, 16x16 tiles, 256 tiles com cores distintas por faixa de ID conforme CONTENT_SPEC Sec. 2.2) e `assets/atlas/atlas_chars.png` (256x624, celulas 16x24, 4 dirs x 4 frames, 26 linhas: 4 classes + 14 NPCs + 8 inimigos).
+  - Criado `src/assets.hpp/.cpp` (Nivel 5 da arquitetura): coordenadas puras `TileUV`/`CharSpriteUV` testaveis headless, carregamento de atlases com `TEXTURE_FILTER_POINT`, helpers `DrawTile` e `DrawCharSprite` ancorado nos pes.
+  - Conectado `map.cpp` `DrawLayer` -> `Assets::DrawTile` (substituindo `DrawRectangle` colorido).
+  - Conectado `entity.cpp` `DrawEntity` -> `Assets::DrawCharSprite` para Player, NPC e Enemy (Projectile, Chest, ItemDrop mantem desenho primitivo).
+  - `SpawnNPC` agora define `sprite_id = 4 + npc_id` (linhas 4-17 do atlas_chars).
+  - `main.cpp` chama `Assets::Init()` / `Assets::Shutdown()` (guardado por `#ifndef AF_HEADLESS`).
+  - Adicionado `TestAssetsUV` a `tests/test_main.cpp` (cobertura de TileUV e CharSpriteUV: limites, mapeamento grade, direcoes, frames).
+  - `scripts/check.sh`: `src/assets.cpp` adicionado a `SIM_SRCS`.
+- **Resultado `./scripts/check.sh`:** 100% VERDE (6/6 suites, binario release 1.45 MB, linkagem estatica, 1462 KB / 32 MB).
 
 ### 2026-12-14 — Revisão Arquitetural, Migração C++17 Minimalista e Fase 0 Completa
 - **Resumo:**

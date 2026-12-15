@@ -1,3 +1,4 @@
+#include "assets.hpp"
 #include "audio.hpp"
 #include "combat.hpp"
 #include "config.hpp"
@@ -125,6 +126,9 @@ int main() {
     SetTextureFilter(render_target.texture, TEXTURE_FILTER_POINT);
 
     AF::Audio::Init();
+#ifndef AF_HEADLESS
+    AF::Assets::Init();
+#endif
 
     AF::SimState sim{};
     AF::Game::InitSim(sim);
@@ -150,6 +154,9 @@ int main() {
     }
 
     AF::MapSys::Shutdown();
+#ifndef AF_HEADLESS
+    AF::Assets::Shutdown();
+#endif
     AF::Audio::Shutdown();
     UnloadRenderTexture(render_target);
     CloseWindow();

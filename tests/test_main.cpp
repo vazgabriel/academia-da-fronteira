@@ -1,3 +1,4 @@
+#include "assets.hpp"
 #include "audio.hpp"
 #include "combat.hpp"
 #include "config.hpp"
@@ -41,6 +42,68 @@ int TestUtils() {
 
     Color c = Utils::ColorLerp(Color{0, 0, 0, 255}, Color{100, 200, 50, 255}, 0.5f);
     ASSERT_TRUE(c.r == 50 && c.g == 100 && c.b == 25);
+    return 0;
+}
+
+int TestAssetsUV() {
+    // TileUV: tile 0 = vazio (invalido)
+    int col = -1, row = -1;
+    ASSERT_TRUE(!Assets::TileUV(0, col, row));
+    ASSERT_TRUE(col == 0 && row == 0);
+
+    // TileUV: tile 1 = col 0, row 0
+    ASSERT_TRUE(Assets::TileUV(1, col, row));
+    ASSERT_TRUE(col == 0 && row == 0);
+
+    // TileUV: tile 2 = col 1, row 0
+    ASSERT_TRUE(Assets::TileUV(2, col, row));
+    ASSERT_TRUE(col == 1 && row == 0);
+
+    // TileUV: tile 17 = col 0, row 1 (16 tiles por linha)
+    ASSERT_TRUE(Assets::TileUV(17, col, row));
+    ASSERT_TRUE(col == 0 && row == 1);
+
+    // TileUV: tile 256 = fora do range
+    ASSERT_TRUE(!Assets::TileUV(256, col, row));
+
+    // CharSpriteUV: linha 0 (Aprendiz), Down, frame 0 = col 0, row 0
+    ASSERT_TRUE(Assets::CharSpriteUV(0, FacingDir::Down, 0, col, row));
+    ASSERT_TRUE(col == 0 && row == 0);
+
+    // CharSpriteUV: linha 0, Down, frame 3 = col 3, row 0
+    ASSERT_TRUE(Assets::CharSpriteUV(0, FacingDir::Down, 3, col, row));
+    ASSERT_TRUE(col == 3 && row == 0);
+
+    // CharSpriteUV: linha 0, Up, frame 0 = col 4, row 0
+    ASSERT_TRUE(Assets::CharSpriteUV(0, FacingDir::Up, 0, col, row));
+    ASSERT_TRUE(col == 4 && row == 0);
+
+    // CharSpriteUV: linha 0, Right, frame 3 = col 15, row 0
+    ASSERT_TRUE(Assets::CharSpriteUV(0, FacingDir::Right, 3, col, row));
+    ASSERT_TRUE(col == 15 && row == 0);
+
+    // CharSpriteUV: linha 4 (Vane), Down, frame 0 = col 0, row 4
+    ASSERT_TRUE(Assets::CharSpriteUV(4, FacingDir::Down, 0, col, row));
+    ASSERT_TRUE(col == 0 && row == 4);
+
+    // CharSpriteUV: linha 18 (Slime), Down, frame 0 = col 0, row 18
+    ASSERT_TRUE(Assets::CharSpriteUV(18, FacingDir::Down, 0, col, row));
+    ASSERT_TRUE(col == 0 && row == 18);
+
+    // CharSpriteUV: linha 25 (Nucleo Prateado), Right, frame 3 = col 15, row 25
+    ASSERT_TRUE(Assets::CharSpriteUV(25, FacingDir::Right, 3, col, row));
+    ASSERT_TRUE(col == 15 && row == 25);
+
+    // CharSpriteUV: linha invalida (-1 e 26)
+    ASSERT_TRUE(!Assets::CharSpriteUV(-1, FacingDir::Down, 0, col, row));
+    ASSERT_TRUE(!Assets::CharSpriteUV(26, FacingDir::Down, 0, col, row));
+
+    // CharSpriteUV: facing invalido (5)
+    ASSERT_TRUE(!Assets::CharSpriteUV(0, static_cast<FacingDir>(5), 0, col, row));
+
+    // CharSpriteUV: frame invalido (4)
+    ASSERT_TRUE(!Assets::CharSpriteUV(0, FacingDir::Down, 4, col, row));
+
     return 0;
 }
 
@@ -218,10 +281,11 @@ int TestSaveRoundtripAndCorruption() {
 
 int main() {
     if (TestUtils() != 0) return 1;
+    if (TestAssetsUV() != 0) return 1;
     if (TestMapAndMovement() != 0) return 1;
     if (TestCombatAndRegressions() != 0) return 1;
     if (TestInventoryAndDialog() != 0) return 1;
     if (TestSaveRoundtripAndCorruption() != 0) return 1;
-    std::printf("ALL HEADLESS TESTS PASSED (5/5 suites, sizeof(SaveData)=%zu bytes)\n", sizeof(SaveData));
+    std::printf("ALL HEADLESS TESTS PASSED (6/6 suites, sizeof(SaveData)=%zu bytes)\n", sizeof(SaveData));
     return 0;
 }

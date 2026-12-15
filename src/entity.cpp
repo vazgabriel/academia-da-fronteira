@@ -12,6 +12,10 @@
 #include <cmath>
 #include <vector>
 
+#ifndef AF_HEADLESS
+#include "assets.hpp"
+#endif
+
 namespace AF::EntitySys {
 
 namespace {
@@ -318,19 +322,13 @@ void UpdateItemDrop(SimState& sim, Entity& drop, float dt) {
 
 #ifndef AF_HEADLESS
 void DrawEntity(const SimState& sim, const Entity& ent) {
+    (void)sim;  // Dados de desenho vem da entidade (sprite_id, facing, anim_frame)
     switch (ent.type) {
         case EntityType::Player: {
-            Color c = YELLOW;
-            switch (sim.player_class) {
-                case PlayerClass::Swordsman: c = RED; break;
-                case PlayerClass::Archer:    c = GREEN; break;
-                case PlayerClass::Mage:      c = BLUE; break;
-                default:                     c = YELLOW; break;
-            }
-            if (ent.flash_timer > 0.0f) c = WHITE;
-            else if (ent.invuln_timer > 0.0f && static_cast<int>(ent.invuln_timer * 20.0f) % 2 == 0) c.a = 130;
-
-            DrawRectangle(static_cast<int>(ent.pos.x) - 8, static_cast<int>(ent.pos.y) - 24, 16, 24, c);
+            Color tint = WHITE;
+            if (ent.flash_timer > 0.0f) tint = WHITE;
+            else if (ent.invuln_timer > 0.0f && static_cast<int>(ent.invuln_timer * 20.0f) % 2 == 0) tint.a = 130;
+            Assets::DrawCharSprite(ent.sprite_id, ent.facing, ent.anim_frame, ent.pos.x, ent.pos.y, tint);
             if ((ent.status_flags & STATUS_IRON_STANCE) != 0 && ent.buff_timer > 0.0f) {
                 DrawRectangleLines(static_cast<int>(ent.pos.x) - 9, static_cast<int>(ent.pos.y) - 25, 18, 26, GOLD);
             }
@@ -340,14 +338,14 @@ void DrawEntity(const SimState& sim, const Entity& ent) {
             break;
         }
         case EntityType::NPC: {
-            DrawRectangle(static_cast<int>(ent.pos.x) - 7, static_cast<int>(ent.pos.y) - 22, 14, 22, ORANGE);
+            Assets::DrawCharSprite(ent.sprite_id, ent.facing, ent.anim_frame, ent.pos.x, ent.pos.y, WHITE);
             DrawRectangleLines(static_cast<int>(ent.pos.x) - 7, static_cast<int>(ent.pos.y) - 22, 14, 22, WHITE);
             break;
         }
         case EntityType::Enemy: {
-            Color c = (ent.enemy.enemy_type == EnemyType::Wolf) ? DARKPURPLE : MAROON;
-            if (ent.flash_timer > 0.0f) c = WHITE;
-            DrawRectangle(static_cast<int>(ent.pos.x) - 8, static_cast<int>(ent.pos.y) - 16, 16, 16, c);
+            Color tint = WHITE;
+            if (ent.flash_timer > 0.0f) tint = WHITE;
+            Assets::DrawCharSprite(ent.sprite_id, ent.facing, 0, ent.pos.x, ent.pos.y, tint);
             if (ent.max_hp > 0 && ent.hp < ent.max_hp) {
                 float pct = static_cast<float>(ent.hp) / static_cast<float>(ent.max_hp);
                 DrawRectangle(static_cast<int>(ent.pos.x) - 8, static_cast<int>(ent.pos.y) - 20, 16, 3, DARKGRAY);
@@ -455,6 +453,8 @@ Entity* SpawnNPC(SimState& sim, Vector2 pos, int npc_id, int dialogue_id) {
     npc->npc.dialogue_id = dialogue_id;
     npc->npc.home_pos = pos;
     npc->npc.ai_state = AIState::Idle;
+    // NPCs ocupam as linhas 4..17 do atlas_chars (CONTENT_SPEC Sec. 2.3)
+    npc->sprite_id = 4 + npc_id;
     SyncBoxes(*npc, 10.0f, 8.0f, 12.0f, 14.0f);
     return npc;
 }
