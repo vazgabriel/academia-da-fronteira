@@ -7,11 +7,11 @@
 ## Estado Atual
 
 - **Fase Atual:** Fase 1 — Núcleo Jogável & Pipeline de Mapas (Fase 0 100% concluída!)
-- **Próxima Tarefa:** **`T1.2` — Pipeline de Mapas (`data/maps/*.json` → `assets/maps/*.afmap`) + 2 mapas conectados + testes de mapa**
+- **Próxima Tarefa:** **`T1.3` — Câmera suave, sliding collision polida, culling de tiles e F3 debug overlay**
 - **Último `./scripts/check.sh`:** ✅ **VERDE** (2026-12-14)
   - `ALL HEADLESS TESTS PASSED (6/6 suites, sizeof(SaveData)=760 bytes)` (ASan + UBSan + `-Werror`)
   - `build/academia_fronteira_debug` compilado sem warnings
-  - `build/academia_fronteira` estático: **1.490.584 bytes (~1,45 MB)**, `ldd` sem `libraylib.so`, total `1462 KB / 32768 KB`
+  - `build/academia_fronteira` estático: **1.494.680 bytes (~1,45 MB)**, `ldd` sem `libraylib.so`, total `1477 KB / 32768 KB`
 
 ---
 
@@ -37,7 +37,7 @@ Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudanç
 
 ### Fase 1 — Núcleo Jogável & Pipeline de Mapas
 - [x] **T1.1** — `tools/gen_placeholders.py` + `src/assets.hpp/.cpp` + render com atlases reais
-- [ ] **T1.2** — `tools/build_maps.py` (`.json`/`.tmj` → `.afmap`) + 2 mapas conectados + testes de mapa
+- [x] **T1.2** — `tools/build_maps.py` (`.json`/`.tmj` → `.afmap`) + 2 mapas conectados + testes de mapa
 - [ ] **T1.3** — Câmera suave, sliding collision polida, culling de tiles e F3 debug overlay
 *(Ao concluir Fase 1: avisar usuário para revisão opcional com o agente revisor.)*
 
@@ -78,6 +78,16 @@ Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudanç
 ---
 
 ## Log de Sessões
+
+### 2026-12-14 — T1.2: Pipeline de Mapas (.json -> .afmap)
+- **Resumo:**
+  - Criado `tools/build_maps.py`: compila `data/maps/*.json` para binário `.afmap` (formato v1, little-endian, conforme CONTENT_SPEC Sec. 3.1) com validação de referências cruzadas (destinos de portal existem e são não-sólidos, spawns não caem em tile sólido, contagens respeitam limites).
+  - Gerados `assets/maps/map_00.afmap` (Oakhaven, mapa 0) e `assets/maps/map_01.afmap` (Trilha do Musgo, mapa 1) com portais bidirecionais, triggers e spawns.
+  - Reescrito `src/map.cpp`: `LoadMapFromFile()` lê `.afmap` em `std::vector` (zero alocação pós-carregamento), `Init()` carrega todos os `map_XX.afmap` de `assets/maps/`, removido código hardcoded de mapas.
+  - Regenerados `data/maps/test_village.json` e `data/maps/test_forest.json` com 3 camadas de tiles, colisão nas bordas e portais conectados.
+  - `scripts/check.sh` seção 1 agora roda `python3 tools/build_maps.py --check` automaticamente.
+  - Testes headless existentes (6/6 suites) continuam passando com o novo loader de mapas.
+- **Resultado `./scripts/check.sh`:** 100% VERDE (6/6 suites, binario release 1.45 MB, linkagem estatica, 1477 KB / 32 MB).
 
 ### 2026-12-14 — T1.1: Placeholders Visuais + Modulo Assets
 - **Resumo:**

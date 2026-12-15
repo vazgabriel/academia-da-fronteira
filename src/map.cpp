@@ -3,6 +3,9 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <vector>
 
 #ifndef AF_HEADLESS
@@ -16,140 +19,200 @@ namespace {
 std::vector<Map> g_maps;
 const Map* g_current_map = nullptr;
 
-void SetTile(Map& m, MapLayer layer, int x, int y, uint16_t tile_id) {
-    if (x < 0 || x >= m.width || y < 0 || y >= m.height) return;
-    size_t layer_offset = static_cast<size_t>(static_cast<int>(layer) * m.width * m.height);
-    m.tiles[layer_offset + static_cast<size_t>(y * m.width + x)] = tile_id;
+constexpr uint32_t AFMAP_MAGIC = 0x504D4641u;  // "AFMP" little-endian
+constexpr uint16_t AFMAP_VERSION = 1;
+
+bool ReadU32(FILE* f, uint32_t& out) {
+    return std::fread(&out, sizeof(uint32_t), 1, f) == 1;
 }
 
-void SetColl(Map& m, int x, int y, uint8_t flags) {
-    if (x < 0 || x >= m.width || y < 0 || y >= m.height) return;
-    m.collision[static_cast<size_t>(y * m.width + x)] = flags;
+bool ReadU16(FILE* f, uint16_t& out) {
+    return std::fread(&out, sizeof(uint16_t), 1, f) == 1;
 }
 
-Map BuildTestOakhaven() {
-    Map m;
-    m.id = 0;
-    m.width = 30;
-    m.height = 24;
-    m.tile_size = TILE_SIZE;
-    m.name = "Guarnicao de Oakhaven (Teste)";
-    m.music = MusicID::Oakhaven;
-    m.tiles.assign(static_cast<size_t>(MAX_MAP_LAYERS * m.width * m.height), 0);
-    m.collision.assign(static_cast<size_t>(m.width * m.height), TILE_NONE);
-
-    // Chao de grama + estrada central de terra
-    for (int y = 0; y < m.height; ++y) {
-        for (int x = 0; x < m.width; ++x) {
-            SetTile(m, MapLayer::Ground, x, y, 1);
-            if (x >= 13 && x <= 16) {
-                SetTile(m, MapLayer::Ground, x, y, 2);
-            }
-        }
-    }
-
-    // Bordas solidas (muros/agua), deixando passagem no Portao Norte
-    for (int x = 0; x < m.width; ++x) {
-        if (x < 13 || x > 16) {
-            SetTile(m, MapLayer::Objects, x, 0, 4);
-            SetColl(m, x, 0, TILE_SOLID);
-        }
-        SetTile(m, MapLayer::Objects, x, m.height - 1, 4);
-        SetColl(m, x, m.height - 1, TILE_SOLID);
-    }
-    for (int y = 0; y < m.height; ++y) {
-        SetTile(m, MapLayer::Objects, 0, y, 4);
-        SetColl(m, 0, y, TILE_SOLID);
-        SetTile(m, MapLayer::Objects, m.width - 1, y, 4);
-        SetColl(m, m.width - 1, y, TILE_SOLID);
-    }
-
-    // Arvores com tronco em Objects e copa em Overhead (para testar ordenacao de camadas!)
-    const int trees[][2] = {{4, 5}, {8, 5}, {21, 5}, {25, 5}, {6, 16}, {23, 16}};
-    for (const auto& t : trees) {
-        SetTile(m, MapLayer::Objects, t[0], t[1], 5);
-        SetColl(m, t[0], t[1], TILE_SOLID);
-        SetTile(m, MapLayer::Overhead, t[0], t[1] - 1, 8);
-    }
-
-    // Portal norte -> Trilha do Musgo (mapa 1)
-    m.portals.push_back(Portal{
-        Rectangle{13.0f * TILE_SIZE, 0.0f, 4.0f * TILE_SIZE, 1.0f * TILE_SIZE},
-        1,
-        Vector2{15.0f * TILE_SIZE, 20.0f * TILE_SIZE}
-    });
-
-    // Trigger no patio
-    m.triggers.push_back(MapTrigger{
-        Rectangle{14.0f * TILE_SIZE, 10.0f * TILE_SIZE, 2.0f * TILE_SIZE, 2.0f * TILE_SIZE},
-        100
-    });
-
-    // Spawns: Vane + 2 moradores + 1 bau de teste
-    m.spawns.push_back(MapSpawn{{15.0f * TILE_SIZE, 9.0f * TILE_SIZE}, EntityType::NPC, 0, 100});
-    m.spawns.push_back(MapSpawn{{9.0f * TILE_SIZE, 12.0f * TILE_SIZE}, EntityType::NPC, 3, 101});
-    m.spawns.push_back(MapSpawn{{20.0f * TILE_SIZE, 12.0f * TILE_SIZE}, EntityType::NPC, 2, 102});
-    m.spawns.push_back(MapSpawn{{11.0f * TILE_SIZE, 15.0f * TILE_SIZE}, EntityType::Chest, 0, 0});
-    return m;
+bool ReadU8(FILE* f, uint8_t& out) {
+    return std::fread(&out, sizeof(uint8_t), 1, f) == 1;
 }
 
-Map BuildTestForest() {
-    Map m;
-    m.id = 1;
-    m.width = 30;
-    m.height = 24;
-    m.tile_size = TILE_SIZE;
-    m.name = "Trilha do Musgo (Teste)";
-    m.music = MusicID::Forest;
-    m.tiles.assign(static_cast<size_t>(MAX_MAP_LAYERS * m.width * m.height), 0);
-    m.collision.assign(static_cast<size_t>(m.width * m.height), TILE_NONE);
+bool LoadMapFromFile(const char* path, Map& out) {
+    FILE* f = std::fopen(path, "rb");
+    if (!f) {
+        std::fprintf(stderr, "MapSys: nao foi possivel abrir %s\n", path);
+        return false;
+    }
 
-    for (int y = 0; y < m.height; ++y) {
-        for (int x = 0; x < m.width; ++x) {
-            SetTile(m, MapLayer::Ground, x, y, 1);
-            if (x >= 13 && x <= 16 && y >= 10) {
-                SetTile(m, MapLayer::Ground, x, y, 2);
-            }
+    uint32_t magic = 0;
+    uint16_t version = 0;
+    uint16_t map_id = 0;
+    uint16_t width = 0;
+    uint16_t height = 0;
+    uint8_t music_id = 0;
+    uint8_t portal_count = 0;
+    uint8_t trigger_count = 0;
+    uint8_t spawn_count = 0;
+    char name[33] = {0};
+
+    if (!ReadU32(f, magic)) { std::fclose(f); return false; }
+    if (magic != AFMAP_MAGIC) { std::fclose(f); return false; }
+    if (!ReadU16(f, version)) { std::fclose(f); return false; }
+    if (version != AFMAP_VERSION) { std::fclose(f); return false; }
+    if (!ReadU16(f, map_id)) { std::fclose(f); return false; }
+    if (!ReadU16(f, width)) { std::fclose(f); return false; }
+    if (!ReadU16(f, height)) { std::fclose(f); return false; }
+    if (!ReadU8(f, music_id)) { std::fclose(f); return false; }
+    if (!ReadU8(f, portal_count)) { std::fclose(f); return false; }
+    if (!ReadU8(f, trigger_count)) { std::fclose(f); return false; }
+    if (!ReadU8(f, spawn_count)) { std::fclose(f); return false; }
+    if (std::fread(name, 1, 32, f) != 32) { std::fclose(f); return false; }
+    name[32] = '\0';
+    name[32] = '\0';
+
+    out.id = static_cast<int>(map_id);
+    out.width = static_cast<int>(width);
+    out.height = static_cast<int>(height);
+    out.tile_size = TILE_SIZE;
+    out.name = name;
+    out.music = static_cast<MusicID>(music_id);
+
+    size_t tile_count = static_cast<size_t>(width) * static_cast<size_t>(height);
+    size_t tiles_total = static_cast<size_t>(MAX_MAP_LAYERS) * tile_count;
+
+    out.tiles.assign(tiles_total, 0);
+    out.collision.assign(tile_count, TILE_NONE);
+
+    // Tiles: 3 camadas de uint16_t
+    for (size_t i = 0; i < tiles_total; ++i) {
+        uint16_t t = 0;
+        if (std::fread(&t, sizeof(uint16_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
         }
+        out.tiles[i] = t;
     }
 
-    for (int x = 0; x < m.width; ++x) {
-        SetTile(m, MapLayer::Objects, x, 0, 5);
-        SetColl(m, x, 0, TILE_SOLID);
-        if (x < 13 || x > 16) {
-            SetTile(m, MapLayer::Objects, x, m.height - 1, 5);
-            SetColl(m, x, m.height - 1, TILE_SOLID);
+    // Collision: uint8_t por tile
+    for (size_t i = 0; i < tile_count; ++i) {
+        uint8_t c = 0;
+        if (std::fread(&c, sizeof(uint8_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
         }
-    }
-    for (int y = 0; y < m.height; ++y) {
-        SetTile(m, MapLayer::Objects, 0, y, 5);
-        SetColl(m, 0, y, TILE_SOLID);
-        SetTile(m, MapLayer::Objects, m.width - 1, y, 5);
-        SetColl(m, m.width - 1, y, TILE_SOLID);
+        out.collision[i] = c;
     }
 
-    // Portal sul -> volta para Oakhaven (mapa 0)
-    m.portals.push_back(Portal{
-        Rectangle{13.0f * TILE_SIZE, 23.0f * TILE_SIZE, 4.0f * TILE_SIZE, 1.0f * TILE_SIZE},
-        0,
-        Vector2{15.0f * TILE_SIZE, 3.0f * TILE_SIZE}
-    });
+    // Portais
+    for (uint8_t i = 0; i < portal_count; ++i) {
+        Portal p{};
+        if (std::fread(&p.bounds, sizeof(Rectangle), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        int32_t tm = 0;
+        if (std::fread(&tm, sizeof(int32_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        p.target_map_id = tm;
+        float tx = 0.0f, ty = 0.0f;
+        if (std::fread(&tx, sizeof(float), 1, f) != 1 || std::fread(&ty, sizeof(float), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        p.target_pos = {tx, ty};
+        int32_t rf = 0;
+        if (std::fread(&rf, sizeof(int32_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        (void)rf;  // req_flag reservado para futuro
+        out.portals.push_back(p);
+    }
 
-    // Inimigos de teste: 2 Slimes + 1 Lobo
-    m.spawns.push_back(MapSpawn{{10.0f * TILE_SIZE, 10.0f * TILE_SIZE}, EntityType::Enemy, static_cast<int>(EnemyType::Slime), 0});
-    m.spawns.push_back(MapSpawn{{20.0f * TILE_SIZE, 10.0f * TILE_SIZE}, EntityType::Enemy, static_cast<int>(EnemyType::Slime), 0});
-    m.spawns.push_back(MapSpawn{{15.0f * TILE_SIZE, 6.0f * TILE_SIZE},  EntityType::Enemy, static_cast<int>(EnemyType::Wolf), 0});
-    return m;
+    // Triggers
+    for (uint8_t i = 0; i < trigger_count; ++i) {
+        MapTrigger t{};
+        if (std::fread(&t.bounds, sizeof(Rectangle), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        int32_t tid = 0;
+        if (std::fread(&tid, sizeof(int32_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        t.trigger_id = tid;
+        out.triggers.push_back(t);
+    }
+
+    // Spawns
+    for (uint8_t i = 0; i < spawn_count; ++i) {
+        MapSpawn s{};
+        float x = 0.0f, y = 0.0f;
+        if (std::fread(&x, sizeof(float), 1, f) != 1 || std::fread(&y, sizeof(float), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        s.pos = {x, y};
+        int32_t et = 0, st = 0, did = 0;
+        if (std::fread(&et, sizeof(int32_t), 1, f) != 1 ||
+            std::fread(&st, sizeof(int32_t), 1, f) != 1 ||
+            std::fread(&did, sizeof(int32_t), 1, f) != 1) {
+            std::fclose(f);
+            return false;
+        }
+        // min_chapter, max_chapter, flag_id nao estao no struct MapSpawn (apenas para uso do build_maps)
+        // Ignoramos os 3 int32_t restantes do spawn no binario
+        int32_t min_ch = 0, max_ch = 0, flag = 0;
+        size_t rd = std::fread(&min_ch, sizeof(int32_t), 1, f);
+        rd += std::fread(&max_ch, sizeof(int32_t), 1, f);
+        rd += std::fread(&flag, sizeof(int32_t), 1, f);
+        (void)min_ch;
+        (void)max_ch;
+        (void)flag;
+        (void)rd;
+        if (std::ferror(f)) {
+            std::fclose(f);
+            return false;
+        }
+
+        s.type = static_cast<EntityType>(et);
+        s.subtype_id = st;
+        s.dialogue_id = did;
+        out.spawns.push_back(s);
+    }
+
+    std::fclose(f);
+    return true;
 }
 
 }  // namespace
 
 void Init() {
     g_maps.clear();
-    g_maps.reserve(4);
-    g_maps.push_back(BuildTestOakhaven());
-    g_maps.push_back(BuildTestForest());
-    g_current_map = &g_maps[0];
+    g_maps.reserve(MAX_MAPS);
+
+    namespace fs = std::filesystem;
+    std::string assets_dir = "assets/maps";
+    if (!fs::exists(assets_dir)) {
+        std::fprintf(stderr, "MapSys: diretorio %s nao encontrado, nenhum mapa carregado.\n", assets_dir.c_str());
+        return;
+    }
+
+    // Carregar mapas em ordem de map_id (map_00.afmap, map_01.afmap, ...)
+    for (int mid = 0; mid < MAX_MAPS; ++mid) {
+        char path[256];
+        std::snprintf(path, sizeof(path), "%s/map_%02d.afmap", assets_dir.c_str(), mid);
+        if (!fs::exists(path)) continue;
+
+        Map m{};
+        if (LoadMapFromFile(path, m)) {
+            g_maps.push_back(std::move(m));
+        }
+    }
+
+    if (!g_maps.empty()) {
+        g_current_map = &g_maps[0];
+    }
 }
 
 void Shutdown() {
