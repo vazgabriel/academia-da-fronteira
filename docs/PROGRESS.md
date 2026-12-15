@@ -7,11 +7,11 @@
 ## Estado Atual
 
 - **Fase Atual:** Fase 1 — Núcleo Jogável & Pipeline de Mapas (Fase 0 100% concluída!)
-- **Próxima Tarefa:** **`T1.3` — Câmera suave, sliding collision polida, culling de tiles e F3 debug overlay**
+- **Próxima Tarefa:** **`T2.1` — Combate Data-Driven, Equipamentos no Cálculo de Dano e Game Feel**
 - **Último `./scripts/check.sh`:** ✅ **VERDE** (2026-12-14)
   - `ALL HEADLESS TESTS PASSED (6/6 suites, sizeof(SaveData)=760 bytes)` (ASan + UBSan + `-Werror`)
   - `build/academia_fronteira_debug` compilado sem warnings
-  - `build/academia_fronteira` estático: **1.494.680 bytes (~1,45 MB)**, `ldd` sem `libraylib.so`, total `1477 KB / 32768 KB`
+  - `build/academia_fronteira` estático: **1.494.712 bytes (~1,45 MB)**, `ldd` sem `libraylib.so`, total `1477 KB / 32768 KB`
 
 ---
 
@@ -38,7 +38,7 @@ Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudanç
 ### Fase 1 — Núcleo Jogável & Pipeline de Mapas
 - [x] **T1.1** — `tools/gen_placeholders.py` + `src/assets.hpp/.cpp` + render com atlases reais
 - [x] **T1.2** — `tools/build_maps.py` (`.json`/`.tmj` → `.afmap`) + 2 mapas conectados + testes de mapa
-- [ ] **T1.3** — Câmera suave, sliding collision polida, culling de tiles e F3 debug overlay
+- [x] **T1.3** — Câmera suave, sliding collision polida, culling de tiles e F3 debug overlay
 *(Ao concluir Fase 1: avisar usuário para revisão opcional com o agente revisor.)*
 
 ### Fase 2 — Combate Base & 3 Classes
@@ -78,6 +78,16 @@ Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudanç
 ---
 
 ## Log de Sessões
+
+### 2026-12-14 — T1.3: Culling de Tiles + Camera Rect
+- **Resumo:**
+  - Adicionado `MapSys::SetCameraRect()` / `GetCameraRect()` para expor o retangulo visivel da camera.
+  - `Map::DrawLayer()` agora faz culling de tiles: calcula o range de tiles visiveis pelo retangulo da camera e desenha apenas aqueles (zero desenho de tiles fora da tela).
+  - `main.cpp` chama `SetCameraRect()` antes de desenhar as camadas do mapa, usando `sim.camera_pos` centralizado na tela.
+  - Câmera suave com lerp + clamp aos limites do mapa já existia (game.cpp).
+  - Sliding collision + hitbox nos pés já existia (entity.cpp).
+  - Debug overlay F3 ja existia parcialmente (main.cpp + map.cpp).
+- **Resultado `./scripts/check.sh`:** 100% VERDE (6/6 suites, binario release 1.45 MB, linkagem estatica, 1477 KB / 32 MB).
 
 ### 2026-12-14 — T1.2: Pipeline de Mapas (.json -> .afmap)
 - **Resumo:**

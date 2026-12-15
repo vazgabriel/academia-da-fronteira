@@ -22,6 +22,10 @@ Vector2 TileToWorld(Vector2 tile);
 bool CheckPortals(Rectangle hitbox, int& out_target_map, Vector2& out_target_pos);
 bool CheckTriggers(Rectangle hitbox, int& out_trigger_id);
 
+// Define o retangulo visivel da camera para culling de tiles (chamado antes de DrawLayer)
+void SetCameraRect(float x, float y, float w, float h);
+Rectangle GetCameraRect();
+
 void DrawLayer(MapLayer layer);
 void DebugDrawOverlay();
 

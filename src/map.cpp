@@ -18,6 +18,7 @@ namespace {
 
 std::vector<Map> g_maps;
 const Map* g_current_map = nullptr;
+Rectangle g_camera_rect = {0.0f, 0.0f, static_cast<float>(GAME_WIDTH), static_cast<float>(GAME_HEIGHT)};
 
 constexpr uint32_t AFMAP_MAGIC = 0x504D4641u;  // "AFMP" little-endian
 constexpr uint16_t AFMAP_VERSION = 1;
@@ -218,6 +219,15 @@ void Init() {
 void Shutdown() {
     g_current_map = nullptr;
     g_maps.clear();
+    g_camera_rect = {0.0f, 0.0f, static_cast<float>(GAME_WIDTH), static_cast<float>(GAME_HEIGHT)};
+}
+
+void SetCameraRect(float x, float y, float w, float h) {
+    g_camera_rect = {x, y, w, h};
+}
+
+Rectangle GetCameraRect() {
+    return g_camera_rect;
 }
 
 const Map* GetByID(int map_id) {
@@ -319,8 +329,20 @@ void DrawLayer(MapLayer layer) {
     int ts = m.tile_size;
     size_t base = static_cast<size_t>(static_cast<int>(layer) * m.width * m.height);
 
-    for (int y = 0; y < m.height; ++y) {
-        for (int x = 0; x < m.width; ++x) {
+    // Culling: calcular range de tiles visiveis pelo retangulo da camera
+    int start_x = static_cast<int>(std::floor(g_camera_rect.x / ts));
+    int end_x = static_cast<int>(std::floor((g_camera_rect.x + g_camera_rect.width) / ts));
+    int start_y = static_cast<int>(std::floor(g_camera_rect.y / ts));
+    int end_y = static_cast<int>(std::floor((g_camera_rect.y + g_camera_rect.height) / ts));
+
+    // Clamp aos limites do mapa
+    if (start_x < 0) start_x = 0;
+    if (start_y < 0) start_y = 0;
+    if (end_x >= m.width) end_x = m.width - 1;
+    if (end_y >= m.height) end_y = m.height - 1;
+
+    for (int y = start_y; y <= end_y; ++y) {
+        for (int x = start_x; x <= end_x; ++x) {
             uint16_t tid = m.tiles[base + static_cast<size_t>(y * m.width + x)];
             if (tid == 0) continue;
             Assets::DrawTile(tid, static_cast<float>(x * ts), static_cast<float>(y * ts));
