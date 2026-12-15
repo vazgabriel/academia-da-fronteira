@@ -1,0 +1,18 @@
+# Build outputs
+build/
+*.o
+*.obj
+*.exe
+
+# Runtime save files
+save_*.dat
+save_*.tmp
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Editor / OS
+.DS_Store
+.vscode/
+*.swp

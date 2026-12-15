@@ -1,0 +1,90 @@
+# Progresso e Handoff — A Academia da Fronteira
+
+> **Regra:** Atualize este arquivo ao final de **toda** sessão/tarefa. Ele é o ponto de partida da próxima sessão.
+
+---
+
+## Estado Atual
+
+- **Fase Atual:** Fase 1 — Núcleo Jogável & Pipeline de Mapas (Fase 0 100% concluída!)
+- **Próxima Tarefa:** **`T1.1` — Gerador de Placeholders Visuais (`tools/gen_placeholders.py`) + Módulo `src/assets.hpp/.cpp`**
+- **Último `./scripts/check.sh`:** ✅ **VERDE** (2026-12-14)
+  - `ALL HEADLESS TESTS PASSED (5/5 suites, sizeof(SaveData)=760 bytes)` (ASan + UBSan + `-Werror`)
+  - `build/academia_fronteira_debug` compilado sem warnings
+  - `build/academia_fronteira` estático: **1.490.584 bytes (~1,45 MB)**, `ldd` sem `libraylib.so`, total `1455 KB / 32768 KB`
+
+---
+
+## Prompt Padrão para Próxima Sessão (Copiar/Colar no Modelo Gratuito)
+
+```text
+Leia AGENTS.md, docs/PROGRESS.md e a "Próxima Tarefa" em docs/MASTER_PLAN.md.
+Consulte docs/ARCHITECTURE.md, docs/CODING_RULES.md e docs/CONTENT_SPEC.md nas seções relevantes.
+Execute ESTRITAMENTE essa única tarefa, adicione/atualize os testes headless correspondentes em tests/ e rode ./scripts/check.sh até passar 100% sem warnings nem erros de sanitizer.
+Ao final, atualize docs/PROGRESS.md e faça um resumo curto do que foi feito.
+Se encontrar qualquer situação da Seção 4 do AGENTS.md (fim de fase, mudança de contrato/arquitetura, requisito ambíguo, bug persistente após 2 tentativas ou momento de gerar arte/áudio final), PARE e me entregue o bloco "Resumo para o Revisor".
+```
+
+---
+
+## Checklist das Fases
+
+### Fase 0 — Estabilização & Migração C++17 Minimalista ✅
+- [x] **T0.1** — Git (`main`), build estático real (`libraylib.a`), modos debug/release e `scripts/check.sh`
+- [x] **T0.2** — Unificar `config.hpp` + `types.hpp`, `vec2.hpp`, `utils.hpp/.cpp`, `data_tables.hpp/.cpp`
+- [x] **T0.3** — Separar Simulação Headless (`game.cpp`, `InputState`) vs. Apresentação (`main.cpp`, `ui.cpp`, 320×180 inteiro)
+- [x] **T0.4** — Corrigir bugs críticos herdados (`map`, `entity`, `combat`, `particle`, `save`, `audio`) + 5 suítes de testes headless
+
+### Fase 1 — Núcleo Jogável & Pipeline de Mapas
+- [ ] **T1.1** — `tools/gen_placeholders.py` + `src/assets.hpp/.cpp` + render com atlases reais
+- [ ] **T1.2** — `tools/build_maps.py` (`.json`/`.tmj` → `.afmap`) + 2 mapas conectados + testes de mapa
+- [ ] **T1.3** — Câmera suave, sliding collision polida, culling de tiles e F3 debug overlay
+*(Ao concluir Fase 1: avisar usuário para revisão opcional com o agente revisor.)*
+
+### Fase 2 — Combate Base & 3 Classes
+- [ ] **T2.1** — Combate data-driven, equipamentos no cálculo de dano e game feel completo
+- [ ] **T2.2** — Ataques básicos + 2 skills equipáveis (6 skills iniciais reais)
+- [ ] **T2.3** — Slime da Floresta, Lobo Corrompido e coleta de drops *(se `entity.cpp` crescer, dividir `entity_ai.cpp`)*
+*(Ao concluir Fase 2: avisar usuário para revisão opcional com o agente revisor.)*
+
+### Fase 3 — Sistemas de RPG
+- [ ] **T3.1** — `assets/dialogs.txt` + `tools/validate_dialogs.py` + `src/dialog.hpp/.cpp` (word-wrap, typewriter, escolhas)
+- [ ] **T3.2** — Menu pausa completo (5 abas funcionais: Itens, Equip, Skills, Save, Config) e baús persistentes
+- [ ] **T3.3** — Integração completa de Save/Load na UI (3 slots, resumo de slot, Continuar e autosave)
+*(Ao concluir Fase 3: avisar usuário para revisão opcional com o agente revisor.)*
+
+### Fase 4 — GATE: Vertical Slice do Prólogo
+- [ ] **T4.1** — Mapa completo de Oakhaven (4 áreas) + Arsenal das 3 Relíquias
+- [ ] **T4.2** — Diálogos e tarefas cotidianas do Prólogo (Bruna, Lyra, Alaric)
+- [ ] **T4.3** — Ataque noturno ao Portão Norte, escolha permanente de classe e encerramento do Prólogo (**GATE OBRIGATÓRIO com o Revisor**)
+
+### Fase 5 — Oakhaven Viva
+- [ ] **T5.1** — 14 NPCs nomeados, rotinas por capítulo e afinidade 0–3 estrelas
+- [ ] **T5.2** — Horta de 6 canteiros, alquimia (Alaric), forja (Bruna) e oficina (Tomás)
+
+### Fase 6 — Campanha (Capítulos 1 a 5)
+- [ ] **T6.1** — 6 skills de níveis 7 e 10 + interações ambientais por classe
+- [ ] **T6.2** — Capítulo 1 (*Sussurros na Trilha* + 1º Pilar)
+- [ ] **T6.3** — Capítulo 2 (*As Águas Turvas* + 2º Pilar + Guardião Anfíbio)
+- [ ] **T6.4** — Capítulo 3 (*Ecos Subterrâneos* + 3º Pilar + Puzzles por Classe)
+- [ ] **T6.5** — Capítulo 4 (*O Cerco de Cinzas*: Oakhaven sitiada com Mentor Aliado + Bosque Alto)
+- [ ] **T6.6** — Capítulo 5 (*O Coração do Bosque*: Santuário Central + 4º Pilar / Núcleo Prateado + Epílogo & Créditos)
+
+### Fase 7 — Arte Final, Áudio, Polimento & Release
+- [ ] **T7.1** — Substituição de placeholders pelos atlases finais 32 cores + fonte bitmap PT-BR
+- [ ] **T7.2** — 8–10 músicas + ~40 SFX + crossfade e controles de volume
+- [ ] **T7.3** — Balanceamento final, QA completo e pacote release `≤ 32 MB`
+
+---
+
+## Log de Sessões
+
+### 2026-12-14 — Revisão Arquitetural, Migração C++17 Minimalista e Fase 0 Completa
+- **Resumo:**
+  - Código legado em C (~6.000 linhas com bugs de linkagem, inicialização, UB e overflows) auditado e migrado para **C++17 Minimalista** (`-std=c++17 -fno-exceptions -fno-rtti`).
+  - Criados/atualizados `AGENTS.md` (com protocolo de escalação para o revisor), `docs/MASTER_PLAN.md`, `docs/ARCHITECTURE.md`, `docs/CODING_RULES.md`, `docs/CONTENT_SPEC.md`, `docs/PROGRESS.md` e `README.md`.
+  - Corrigidos todos os bugs iniciais: linkagem estática real contra `raylib/lib/libraylib.a`, `MapSys::Init()` conectado com 2 mapas de teste, remoção do A* com stack overflow, timers e `move_vel`/`knockback_vel` separados em `Entity`, acumulador `float` para regeneração de MP, drops com pulo visual em `z_height` + coleta, `SaveData` POD trivial (`760 bytes < 4 KB`) com CRC32 e gravação atômica, `InputState` seguro com fixed timestep, render `320×180` com escala inteira + Y-sorting + `LAYER_OVERHEAD` por cima, tela título e menu pausa (`X`/`ESC`) funcionais.
+  - Criada suíte de testes headless `tests/test_main.cpp` (5 suítes cobrindo todas as regressões) e gate `./scripts/check.sh`.
+  - Inicializado repositório Git na branch `main` limpa.
+- **Resultado `./scripts/check.sh`:** 100% VERDE (`ALL HEADLESS TESTS PASSED (5/5 suites, sizeof(SaveData)=760 bytes)`, binário release estático `1.45 MB`, `ldd` sem `libraylib.so`).
+- **Próxima Tarefa:** `T1.1`.
